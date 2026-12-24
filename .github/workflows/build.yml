@@ -12,12 +12,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Aceitar licencas do Android SDK
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+      - name: Aceitar licencas / garantir android-35
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          yes | "$SDKM" "platforms;android-35" "build-tools;35.0.0" >/dev/null 2>&1 || true
       - name: Instalar dependencias
         run: npm install
       - name: Adicionar plataforma Android
         run: npx cap add android
+      - name: Ajustar compileSdk/targetSdk para 35
+        run: |
+          sed -i 's/compileSdkVersion = 34/compileSdkVersion = 35/' android/variables.gradle
+          sed -i 's/targetSdkVersion = 34/targetSdkVersion = 35/' android/variables.gradle
+          echo "---- variables.gradle ----"; cat android/variables.gradle
       - name: Sincronizar
         run: npx cap sync android
       - name: Compilar APK (debug)
