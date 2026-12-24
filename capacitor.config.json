@@ -1,0 +1,7 @@
+{
+  "appId": "com.masmorra.esqueletos",
+  "appName": "Masmorra dos Esqueletos",
+  "webDir": "www",
+  "android": { "allowMixedContent": true },
+  "plugins": { "CapacitorUpdater": { "autoUpdate": false } }
+}
