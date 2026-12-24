@@ -20,22 +20,6 @@
   .bar.hp > i{background:linear-gradient(90deg,#ff8a5a,#ff2d55);color:#ff4d55}
   .bar.xp > i{background:linear-gradient(90deg,#ffe888,#ffb020);color:#ffcc33}
   .bar.mp > i{background:linear-gradient(90deg,#8ad6ff,#2b7bff);color:#4aa3ff}
-
-  /* floating damage numbers */
-  .dmgnum{position:absolute;pointer-events:none;font-weight:900;font-size:18px;text-shadow:0 2px 6px rgba(0,0,0,.7),0 0 10px currentColor;z-index:30;white-space:nowrap;animation:dmgpop .9s ease-out forwards}
-  @keyframes dmgpop{0%{opacity:1;transform:translateY(0) scale(1)}50%{opacity:1;transform:translateY(-38px) scale(1.2)}100%{opacity:0;transform:translateY(-64px) scale(.7)}}
-  .dmgcrit{font-size:26px;animation:dmgcrit .9s ease-out forwards}
-  @keyframes dmgcrit{0%{opacity:1;transform:translateY(0) scale(1.4)}40%{opacity:1;transform:translateY(-48px) scale(1.6)}100%{opacity:0;transform:translateY(-80px) scale(.6)}}
-  /* combo counter */
-  #combo{position:absolute;top:50%;right:16px;transform:translateY(-50%);font-size:0;font-weight:900;color:#ffe066;text-shadow:0 0 16px rgba(255,200,0,.6),0 2px 8px rgba(0,0,0,.7);pointer-events:none;transition:font-size .15s,opacity .3s;opacity:0;z-index:25;text-align:right}
-  #combo b{font-size:1.6em;color:#fff}
-  #combo.show{opacity:1}
-  /* loot toast */
-  .loot-toast{position:absolute;bottom:120px;left:50%;transform:translateX(-50%);font-size:14px;font-weight:700;padding:4px 14px;border-radius:12px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);pointer-events:none;z-index:28;white-space:nowrap;animation:lootpop 1.6s ease-out forwards}
-  @keyframes lootpop{0%{opacity:1;transform:translateX(-50%) translateY(0)}70%{opacity:1;transform:translateX(-50%) translateY(-20px)}100%{opacity:0;transform:translateX(-50%) translateY(-36px)}}
-  /* element status icons */
-  .elem-icon{position:absolute;pointer-events:none;font-size:14px;animation:elempulse 1.5s infinite;z-index:20}
-  @keyframes elempulse{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.15)}}
   .zone{background:var(--panel);backdrop-filter:blur(6px);border-radius:14px;padding:8px 12px;font-weight:800;font-size:13px;text-align:right;box-shadow:0 4px 14px rgba(0,0,0,.4)}
   .zone b{font-size:16px}
   #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9;padding:24px;text-align:center}
@@ -80,30 +64,9 @@
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three": "./vendor/three.module.js",
+  "three/addons/": "./vendor/addons/"
 }}
-</script>
-<script>
-(async()=>{
-  const VER_URL='https://raw.githubusercontent.com/Away503/masmorra/main/updates/version.json';
-  try{
-    const r=await fetch(VER_URL,{cache:'no-store'});
-    const j=await r.json();
-    const cur=localStorage.getItem('otaVersion')||'1.0.0';
-    if(j.version>cur){
-      const ok=confirm('Nova versão '+j.version+' disponível! Atualizar agora?');
-      if(ok){
-        const z=await fetch(j.url); const b=await z.blob();
-        const {CapacitorUpdater}=await import('@capgo/capacitor-updater');
-        const dl=await CapacitorUpdater.download({url:j.url,version:j.version});
-        await CapacitorUpdater.set(dl);
-        localStorage.setItem('otaVersion',j.version);
-        location.reload();
-      }
-    }
-  }catch(e){console.log('OTA check skipped',e);}
-})();
 </script>
 </head>
 <body>
@@ -127,7 +90,6 @@
   <div id="atk">⚔️<br>ATAQUE</div>
 </div>
 <div id="skills"></div>
-<div id="combo"><b>0</b>x COMBO</div>
 <div class="hint">PC: WASD mover · Espaço/clique = atacar · teclas 1-6 = skills</div>
 <div id="toast"></div>
 
@@ -238,43 +200,9 @@ function makeLabel(text,color){
 const ASSET={}; const enemies=[]; let player=null, torch=null;
 const PLAYER_FWD=0; const SPEED=7; let atkRange=3, camYaw=0, camYawTarget=0;
 const camTarget=new THREE.Vector3(), tmpV=new THREE.Vector3();
-const G={ hp:100,maxHp:100, mana:100,maxMana:100,manaRegen:7, lvl:1, xp:0, xpNext:20, dmg:18, playing:false, dead:false, attackT:0, facing:0, killed:0, totalMobs:0, shieldT:0, combo:0, comboT:0, hitFreeze:0, loot:{atk:0,def:0,hp:0}, lootCount:0 };
+const G={ hp:100,maxHp:100, mana:100,maxMana:100,manaRegen:7, lvl:1, xp:0, xpNext:20, dmg:18, playing:false, dead:false, attackT:0, facing:0, killed:0, totalMobs:0, shieldT:0 };
 
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity=0,1100);}
-
-// --- floating damage numbers ---
-const dmgColors={fire:'#ff6a00',frost:'#33ddff',arcane:'#b48bff',blade:'#cfe9ff',poison:'#53d769',quake:'#c0601a',holy:'#ffe08a',phys:'#ffffff',heal:'#33dd66'};
-function dmgNumber(worldX,worldZ,amount,type,crit){
-  const v=new THREE.Vector3(worldX,2.2,worldZ);
-  v.project(camera);
-  const sx=(v.x*0.5+0.5)*innerWidth, sy=(-v.y*0.5+0.5)*innerHeight;
-  const el=document.createElement('div');
-  el.className='dmgnum'+(crit?' dmgcrit':'');
-  el.style.left=sx+'px'; el.style.top=sy+'px';
-  el.style.color=dmgColors[type]||'#fff';
-  el.textContent=(amount>0?'-':'+'+Math.abs(amount))+Math.abs(amount);
-  if(type==='heal') el.textContent='+'+Math.abs(amount);
-  document.body.appendChild(el);
-  setTimeout(()=>el.remove(),950);
-}
-
-// --- combo system ---
-const comboEl=document.getElementById('combo');
-function addCombo(){
-  G.combo++; G.comboT=2.5;
-  comboEl.querySelector('b').textContent=G.combo;
-  comboEl.classList.add('show');
-  comboEl.style.fontSize=(18+Math.min(G.combo,30)*1.2)+'px';
-  if(G.combo>=10) comboEl.style.color='#ff4040';
-  else if(G.combo>=5) comboEl.style.color='#ff9900';
-  else comboEl.style.color='#ffe066';
-}
-function comboMult(){ return 1+Math.min(G.combo,30)*0.04; }
-function resetCombo(){ G.combo=0; G.comboT=0; comboEl.classList.remove('show'); comboEl.style.fontSize='0'; }
-
-// --- hit freeze (brief time-stop on big hits) ---
-function hitFreeze(dur){ G.hitFreeze=Math.max(G.hitFreeze,dur); }
-
 function updHUD(){
   document.getElementById('lvl').textContent=G.lvl;
   document.getElementById('hpbar').style.width=Math.max(0,G.hp/G.maxHp*100)+'%';
@@ -282,7 +210,6 @@ function updHUD(){
   document.getElementById('xpbar').style.width=(G.xp/G.xpNext*100)+'%';
   document.getElementById('hptxt').textContent=Math.max(0,Math.round(G.hp))+'/'+G.maxHp;
   document.getElementById('xptxt').textContent='XP '+G.xp+'/'+G.xpNext;
-  if(G.lootCount>0) document.getElementById('hptxt').textContent=G.hp+'/'+G.maxHp+' ⚔'+G.loot.atk+' 🛡'+G.loot.def;
 }
 function gainXP(n){G.xp+=n; while(G.xp>=G.xpNext){G.xp-=G.xpNext;G.lvl++;G.xpNext=Math.round(G.xpNext*1.4);G.maxHp+=25;G.hp=G.maxHp;G.mana=G.maxMana;G.dmg+=5;toast('⬆️ Subiu para Nv '+G.lvl+'!');} updHUD();}
 
@@ -419,84 +346,6 @@ function camShakeSet(v){ camShake=Math.max(camShake,v); }
 function nearestEnemy(range){ let n=null,nd=range*range; for(const e of enemies){ if(e.dead)continue; const dx=e.root.position.x-player.root.position.x,dz=e.root.position.z-player.root.position.z,d=dx*dx+dz*dz; if(d<nd){nd=d;n=e;} } return n; }
 function enemiesInRange(cx,cz,radius){ const o=[]; for(const e of enemies){ if(e.dead)continue; const dx=e.root.position.x-cx,dz=e.root.position.z-cz; if(dx*dx+dz*dz<radius*radius)o.push(e); } return o; }
 
-
-// ================= ELEMENTAL STATUS =================
-const ELEM_ICONS={fire:'🔥',frost:'❄️',poison:'☠️',arcane:'✨',quake:'💥'};
-const ELEM_DUR={fire:4,frost:3,poison:5,arcane:2,quake:1.5};
-function applyElement(e,elem){
-  if(!e||e.dead||!elem)return;
-  const prev=e.elem;
-  // elemental interactions
-  if(prev&&prev!==elem){
-    const pair=[prev,elem].sort().join('+');
-    let bonus=0, bfx=null;
-    if(pair==='fire+frost'){ bonus=G.dmg*1.5; bfx=()=>{ novaAt(e.root.position.x,e.root.position.z,0xccccff,5,0.4); sfx('boom'); toast('💨 Vapor!'); }; }
-    else if(pair==='arcane+fire'){ bonus=G.dmg*2; bfx=()=>{ novaAt(e.root.position.x,e.root.position.z,0xff44ff,6,0.5); sfx('boom'); camShakeSet(0.5); toast('🌋 Explosão Arcana!'); }; }
-    else if(pair==='frost+poison'){ bonus=G.dmg*1.2; bfx=()=>{ ringAt(e.root.position.x,e.root.position.z,0x33ffaa,8,0.6,2); sfx('ice'); toast('🧊 Congelamento Tóxico!'); }; }
-    else if(pair==='arcane+quake'){ bonus=G.dmg*1.8; bfx=()=>{ novaAt(e.root.position.x,e.root.position.z,0xbb66ff,7,0.5); camShakeSet(0.6); sfx('slam'); toast('🌀 Implosão!'); }; }
-    else { bonus=G.dmg*0.8; }
-    if(bonus>0){
-      damageEnemy(e,Math.round(bonus));
-      dmgNumber(e.root.position.x,e.root.position.z,Math.round(bonus),'arcane',true);
-      if(bfx)bfx();
-      e.elem=null; e.elemT=0;
-      return;
-    }
-  }
-  e.elem=elem;
-  e.elemT=ELEM_DUR[elem]||3;
-  // apply status
-  if(elem==='frost') e.frozenT=2;
-  if(elem==='fire') e.burnT=4;
-  if(elem==='poison') e.poisonT=5;
-}
-
-
-// ================= LOOT SYSTEM =================
-const RARITY=['Comum','Raro','Épico','Lendário'];
-const RARITY_COLOR=['#aaaaaa','#3399ff','#bb44ff','#ffaa00'];
-const RARITY_GLOW=[0xaaaaaa,0x3399ff,0xbb44ff,0xffaa00];
-const LOOT_NAMES={atk:['Lâmina','Garra','Runa Ofensiva','Cristal de Poder'],def:['Escama','Amuleto','Placa','Escudo Rúnico'],hp:['Poção','Essência Vital','Coração Arcano','Relíquia Ancestral']};
-const loots=[];
-function dropLoot(x,z,lvl){
-  const roll=Math.random();
-  let rarity=0;
-  if(roll<0.03+lvl*0.005) rarity=3;      // lendário
-  else if(roll<0.10+lvl*0.01) rarity=2;   // épico
-  else if(roll<0.30+lvl*0.015) rarity=1;  // raro
-  else if(roll>0.55) return;              // sem drop
-  const stat=['atk','def','hp'][Math.floor(Math.random()*3)];
-  const val=Math.round((2+rarity*3+lvl*1.5)*(0.8+Math.random()*0.4));
-  const col=RARITY_GLOW[rarity];
-  const g=new THREE.Group();
-  const orb=new THREE.Mesh(new THREE.SphereGeometry(0.22,12,8),new THREE.MeshStandardMaterial({color:col,emissive:new THREE.Color(col).multiplyScalar(0.5),roughness:.3,transparent:true,opacity:.9}));
-  orb.position.y=0.6; g.add(orb);
-  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
-  gl.scale.set(1.0+rarity*0.3,1.0+rarity*0.3,1); gl.position.y=0.6; g.add(gl);
-  g.position.set(x+(Math.random()-.5)*1.5,0,z+(Math.random()-.5)*1.5);
-  scene.add(g);
-  loots.push({g,orb,stat,val,rarity,t:0,collected:false});
-}
-function collectLoot(l){
-  l.collected=true;
-  G.loot[l.stat]+=l.val;
-  G.lootCount++;
-  if(l.stat==='atk') G.dmg+=Math.round(l.val*0.3);
-  else if(l.stat==='def') G.maxHp+=Math.round(l.val*0.5);
-  else { G.hp=Math.min(G.maxHp,G.hp+l.val*2); }
-  const name=LOOT_NAMES[l.stat][l.rarity];
-  const statLabel=l.stat==='atk'?'ATK':l.stat==='def'?'DEF':'HP';
-  const el=document.createElement('div');
-  el.className='loot-toast';
-  el.style.color=RARITY_COLOR[l.rarity];
-  el.style.borderColor=RARITY_COLOR[l.rarity];
-  el.innerHTML='✦ '+RARITY[l.rarity]+' — '+name+' +'+l.val+' '+statLabel;
-  document.body.appendChild(el);
-  setTimeout(()=>el.remove(),1700);
-  sfx(l.rarity>=2?'heal':'shield');
-  burstAt(l.g.position.x,l.g.position.z,RARITY_GLOW[l.rarity],8+l.rarity*4,5+l.rarity*2,0.6);
-}
-
 // ================= CLASS KITS =================
 const KIT_knight={ theme:'Defensor: escudo, investida, brados e esmagamentos', manaMax:100, manaRegen:6.5,
   basic:{ anim:'1H_Melee_Attack_Slice_Horizontal', cd:0.6, cast(t){ anim('1H_Melee_Attack_Slice_Horizontal'); sfx('slash'); const px=player.root.position.x,pz=player.root.position.z,cx=t?(px+t.root.position.x)/2:px,cz=t?(pz+t.root.position.z)/2:pz; burstAt(cx,cz,0xdfe6ff,6,4,0.4); aoe(cx,cz,2.6,G.dmg*1.0,0.6); } },
@@ -549,15 +398,6 @@ const KIT_barbarian={ theme:'Berserker: knockback, AoE que racha o chão, saltos
 function ringAt(x,z,color,grow,life,startR=1){ const sx=player.root.position.x,sz=player.root.position.z; player.root.position.x=x; player.root.position.z=z; ring(color,grow,life,startR); player.root.position.x=sx; player.root.position.z=sz; }
 function novaAt(x,z,color,maxR,life){ const sx=player.root.position.x,sz=player.root.position.z; player.root.position.x=x; player.root.position.z=z; nova(color,maxR,life); player.root.position.x=sx; player.root.position.z=sz; }
 
-
-// element types for the elemental damage system
-const ELEM_TYPE_MAP={
-  'Bola de Fogo':'fire','Meteoro':'fire','Fúria':'fire',
-  'Nova de Gelo':'frost','Feixe Arcano':'arcane','Blink':'arcane','Escudo Arcano':'arcane',
-  'Névoa Venenosa':'poison','Golpe Sombrio':'blade','Leque de Adagas':'blade','Corte Veloz':'blade',
-  'Redemoinho':'quake','Salto Esmagador':'quake','Arremesso de Pedra':'quake','Impacto Sísmico':'quake',
-  'Brado de Guerra':'holy','Muralha':'holy','Golpe Esmagador':'quake','Brado Selvagem':'quake','Investida Furiosa':'quake',
-};
 const KITS={ Knight:KIT_knight, Barbarian:KIT_barbarian, Rogue:KIT_rogue, Mage:KIT_mage };
 // 3 skills por herói (as mais marcantes de cada)
 KIT_knight.skills=KIT_knight.skills.filter(s=>['Impacto Sísmico','Muralha','Golpe Esmagador'].includes(s.name));
@@ -663,7 +503,7 @@ async function startGame(){
   player={root:proot, ent:makeMixer(pm,g.animations), shieldMesh:null, basic:kit.basic, skills:kit.skills, cds:kit.skills.map(()=>0)};
   play(player.ent,'Idle',0);
   G.facing=0; camYaw=0; camYawTarget=0;
-  G.maxHp=C.hp; G.hp=C.hp; G.dmg=C.dmg; G.lvl=1; G.xp=0; G.xpNext=20; G.killed=0; G.combo=0; G.comboT=0; G.hitFreeze=0; G.loot={atk:0,def:0,hp:0}; G.lootCount=0; loots.length=0;
+  G.maxHp=C.hp; G.hp=C.hp; G.dmg=C.dmg; G.lvl=1; G.xp=0; G.xpNext=20; G.killed=0;
   G.maxMana=kit.manaMax; G.mana=kit.manaMax; G.manaRegen=kit.manaRegen; G.shieldT=0;
   buildSkillBar(kit);
   document.getElementById('pname').textContent=(chosenKingdom==='red'?'🔴 ':'🔵 ')+C.nome;
@@ -677,8 +517,7 @@ async function startGame(){
 const clock=new THREE.Clock();
 function animate(){
   requestAnimationFrame(animate);
-  let dt=Math.min(clock.getDelta(),0.05);
-  if(G.hitFreeze>0){ G.hitFreeze-=dt; dt*=0.05; } // hit freeze: near-pause
+  const dt=Math.min(clock.getDelta(),0.05);
   player&&player.ent.mixer.update(dt);
   for(const e of enemies) e.ent.mixer.update(dt);
 
@@ -709,9 +548,9 @@ function animate(){
       if(e.dead){ e.bar.visible=false; e.label.visible=false; continue; }
       const dx=player.root.position.x-e.root.position.x, dz=player.root.position.z-e.root.position.z, dist=Math.hypot(dx,dz);
       e.atkCd-=dt; if(e.hitT>0)e.hitT-=dt; const flinch=e.hitT>0;
-      if(dist<12){ const espd=e.frozenT>0?0.3:1;
+      if(dist<12){
         e.root.rotation.y=Math.atan2(dx,dz)+PLAYER_FWD;
-        if(dist>1.7){ const sp=(2.4+e.lvl*0.22)*espd, ex=e.root.position.x+dx/dist*sp*dt, ez=e.root.position.z+dz/dist*sp*dt;
+        if(dist>1.7){ const sp=2.4+e.lvl*0.22, ex=e.root.position.x+dx/dist*sp*dt, ez=e.root.position.z+dz/dist*sp*dt;
           if(!flinch){ if(isWalkable(ex,e.root.position.z))e.root.position.x=ex; if(isWalkable(e.root.position.x,ez))e.root.position.z=ez; play(e.ent,'Running_A'); } }
         else { if(!flinch)play(e.ent, e.atkCd<0.25?'1H_Melee_Attack_Chop':'Idle');
           if(e.atkCd<=0){ e.atkCd=1.4; setTimeout(()=>{ if(!e.dead&&!G.dead){ const d2=Math.hypot(player.root.position.x-e.root.position.x,player.root.position.z-e.root.position.z); if(d2<2.1) hurtPlayer(e.dmg);} },350); }
@@ -740,19 +579,6 @@ function animate(){
     updHUD();
   }
 
-
-    // --- combo timer ---
-    if(G.comboT>0){ G.comboT-=dt; if(G.comboT<=0) resetCombo(); }
-    // --- loot pickup ---
-    for(let i=loots.length-1;i>=0;i--){ const l=loots[i]; if(l.collected){scene.remove(l.g);loots.splice(i,1);continue;} l.t+=dt; l.orb.position.y=0.6+Math.sin(l.t*3)*0.15; l.orb.rotation.y+=dt*2; const dx=player.root.position.x-l.g.position.x,dz=player.root.position.z-l.g.position.z; if(dx*dx+dz*dz<2.5*2.5){collectLoot(l);} }
-    // --- elemental status ticks ---
-    for(const e of enemies){ if(e.dead)continue;
-      if(e.frozenT>0){ e.frozenT-=dt; e.root.position.x=e.root.position.x; /* freeze movement handled by speed reduction */ }
-      if(e.burnT>0){ e.burnT-=dt; if(Math.random()<dt*2){ e.hp-=Math.round(2+G.lvl*0.5); dmgNumber(e.root.position.x,e.root.position.z,Math.round(2+G.lvl*0.5),'fire',false); if(e.hp<=0&&!e.dead){e.dead=true;play(e.ent,'Death_A',0.1,true);gainXP(e.lvl*6);G.killed++;dropLoot(e.root.position.x,e.root.position.z,e.lvl);toast('🔥 Queimado!');if(G.killed>=G.totalMobs)winGame();}} }
-      if(e.poisonT>0){ e.poisonT-=dt; if(Math.random()<dt*1.5){ e.hp-=Math.round(1+G.lvl*0.3); dmgNumber(e.root.position.x,e.root.position.z,Math.round(1+G.lvl*0.3),'poison',false); if(e.hp<=0&&!e.dead){e.dead=true;play(e.ent,'Death_A',0.1,true);gainXP(e.lvl*6);G.killed++;dropLoot(e.root.position.x,e.root.position.z,e.lvl);toast('☠️ Envenenado!');if(G.killed>=G.totalMobs)winGame();}} }
-      if(e.elemT>0) e.elemT-=dt; else e.elem=null;
-    }
-
   // fx update (rings, novas, beams)
   for(let i=fx.length-1;i>=0;i--){ const w=fx[i]; w.t+=dt; const s=1+w.t*w.grow; w.m.scale.set(s,s,s); w.m.material.opacity=Math.max(0,w.op*(1-w.t/w.life)); if(w.t>=w.life){scene.remove(w.m);w.m.geometry.dispose();w.m.material.dispose();fx.splice(i,1);} }
   for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.t+=dt; p.s.position.x+=p.vx*dt; p.s.position.y+=p.vy*dt; p.s.position.z+=p.vz*dt; p.vy-=(p.grav==null?7:p.grav)*dt; if(p.grow){ const sc=Math.max(0.01,p.s.scale.x+p.grow*dt); p.s.scale.set(sc,sc,1); } p.s.material.opacity=Math.max(0,1-p.t/p.life); if(p.t>=p.life){scene.remove(p.s);p.s.material.dispose();parts.splice(i,1);} }
@@ -780,22 +606,9 @@ function animate(){
   if(usePost&&composer)composer.render(); else renderer.render(scene,camera);
 }
 
-function damageEnemy(e,dmg,elemType){
-  if(!e||e.dead)return;
-  const cm=comboMult(); dmg=Math.round(dmg*cm);
-  const crit=Math.random()<0.12+G.combo*0.005;
-  if(crit) dmg=Math.round(dmg*1.8);
-  e.hp-=dmg;
-  addCombo();
-  dmgNumber(e.root.position.x,e.root.position.z,dmg,elemType||'phys',crit);
-  if(crit) hitFreeze(0.06);
-  if(dmg>G.dmg*2) hitFreeze(0.04);
-  if(elemType) applyElement(e,elemType);
-  if(e.hp<=0){ e.dead=true; play(e.ent,'Death_A',0.1,true); gainXP(e.lvl*6); G.killed++;
-    dropLoot(e.root.position.x,e.root.position.z,e.lvl);
-    toast('💀 Esqueleto Nv '+e.lvl+' ('+G.killed+'/'+G.totalMobs+')');
-    if(crit) hitFreeze(0.1);
-    if(G.killed>=G.totalMobs) winGame(); }
+function damageEnemy(e,dmg){
+  if(!e||e.dead)return; e.hp-=dmg;
+  if(e.hp<=0){ e.dead=true; play(e.ent,'Death_A',0.1,true); gainXP(e.lvl*6); G.killed++; toast('💀 Esqueleto Nv '+e.lvl+' ('+G.killed+'/'+G.totalMobs+')'); if(G.killed>=G.totalMobs) winGame(); }
   else { e.hitT=0.35; play(e.ent,'Hit_A',0.05,true); }
 }
 function winGame(){ G.playing=false; const msg=document.getElementById('msg');
@@ -803,7 +616,7 @@ function winGame(){ G.playing=false; const msg=document.getElementById('msg');
   msg.classList.remove('hidden'); document.getElementById('again').onclick=()=>location.reload(); }
 function hurtPlayer(dmg){
   if(G.shieldT>0) dmg=Math.round(dmg*0.15);
-  G.hp-=dmg; dmgNumber(player.root.position.x,player.root.position.z,dmg,'phys',false); resetCombo(); toast('🩸 -'+dmg+' HP'); updHUD(); play(player.ent,'Hit_A',0.05,true); G.attackT=Math.max(G.attackT,0.25);
+  G.hp-=dmg; toast('🩸 -'+dmg+' HP'); updHUD(); play(player.ent,'Hit_A',0.05,true); G.attackT=Math.max(G.attackT,0.25);
   if(G.hp<=0){ G.hp=0; G.dead=true; play(player.ent,'Death_A',0.1,true);
     const msg=document.getElementById('msg');
     msg.innerHTML=`<div class="card"><h1>☠️ Você caiu!</h1><p>Chegou ao Nível ${G.lvl} na masmorra. Tente de novo!</p><button class="btn" id="rev">RENASCER NA ENTRADA</button></div>`;
@@ -811,6 +624,25 @@ function hurtPlayer(dmg){
     document.getElementById('rev').onclick=()=>{ msg.classList.add('hidden'); G.hp=G.maxHp; G.mana=G.maxMana; G.dead=false; G.attackT=0; G.shieldT=0; if(player.cds)player.cds=player.cds.map(()=>0); player.root.position.copy(START); player.ent.current=null; play(player.ent,'Idle',0); updHUD(); };
   }
 }
+</script>
+<script>
+(async function(){
+  try{
+    const Cap=window.Capacitor;
+    if(!Cap||!Cap.isNativePlatform||!Cap.isNativePlatform())return;
+    const CU=Cap.Plugins&&Cap.Plugins.CapacitorUpdater; if(!CU)return;
+    try{ await CU.notifyAppReady(); }catch(e){}
+    const r=await fetch('https://raw.githubusercontent.com/Away503/masmorra/main/updates/version.json?t='+Date.now());
+    if(!r.ok)return; const info=await r.json();
+    const cur=localStorage.getItem('otaVersion')||'1.0.0';
+    if(info.version&&info.version!==cur&&info.url){
+      if(!confirm('Nova versão do jogo ('+info.version+') disponível. Baixar e atualizar agora?'))return;
+      const b=await CU.download({url:info.url,version:info.version});
+      localStorage.setItem('otaVersion',info.version);
+      await CU.set({id:b.id});
+    }
+  }catch(e){ console.warn('ota',e); }
+})();
 </script>
 </body>
 </html>
