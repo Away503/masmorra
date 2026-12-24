@@ -6,32 +6,35 @@
 <title>RPG 3D — Masmorra dos Esqueletos</title>
 <meta name="claude:search" content="Um action-RPG 3D jogavel no navegador feito com Three.js e modelos gratuitos KayKit. Escolha reino (azul ou vermelho, que tinge a capa) e uma de 4 classes com identidade de combate propria: Cavaleiro (escudo/investida), Mago (orbes, bola de fogo, nova de gelo, feixe, meteoro a distancia), Ladino (teleporte, leque de adagas, veneno) e Barbaro (redemoinho, salto-impacto, rugido, knockback). Cada classe tem ataque basico unico, 6 skills com efeitos e sons proprios, mana, barra de habilidades (teclas 1-6 ou botoes). Masmorra modular com salas de niveis, XP, camera em terceira pessoa que fica atras, controles WASD ou joystick. Estilo dungeon crawler tipo Diablo leve.">
 <style>
-  :root{ --ink:#eceef3; --panel:rgba(28,26,36,.82); --hp:#e5484d; --xp:#ffcc33; --mp:#4aa3ff; }
+  :root{ --ink:#eceef3; --panel:rgba(20,18,30,.74); --hp:#ff4d55; --xp:#ffcc33; --mp:#4aa3ff; }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#15131c;color:var(--ink);touch-action:none;-webkit-user-select:none;user-select:none}
   #c{display:block;width:100%;height:100%}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center, transparent 54%, rgba(0,0,0,.58) 100%)}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   .top{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;z-index:5;pointer-events:none}
-  .pl{background:var(--panel);backdrop-filter:blur(6px);border-radius:14px;padding:8px 12px;min-width:200px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  .pl{background:var(--panel);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:8px 12px;min-width:200px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
   .pl .row{display:flex;justify-content:space-between;font-weight:800;font-size:13px;margin-bottom:4px}
-  .bar{height:10px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:5px}
-  .bar > i{display:block;height:100%;width:100%;border-radius:7px;transition:width .12s}
-  .bar.hp > i{background:var(--hp)} .bar.xp > i{background:var(--xp)} .bar.mp > i{background:var(--mp)}
+  .bar{height:11px;border-radius:7px;background:rgba(0,0,0,.4);overflow:hidden;margin-bottom:5px;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+  .bar > i{display:block;height:100%;width:100%;border-radius:7px;transition:width .12s;box-shadow:0 0 9px currentColor}
+  .bar.hp > i{background:linear-gradient(90deg,#ff8a5a,#ff2d55);color:#ff4d55}
+  .bar.xp > i{background:linear-gradient(90deg,#ffe888,#ffb020);color:#ffcc33}
+  .bar.mp > i{background:linear-gradient(90deg,#8ad6ff,#2b7bff);color:#4aa3ff}
   .zone{background:var(--panel);backdrop-filter:blur(6px);border-radius:14px;padding:8px 12px;font-weight:800;font-size:13px;text-align:right;box-shadow:0 4px 14px rgba(0,0,0,.4)}
   .zone b{font-size:16px}
   #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9;padding:24px;text-align:center}
   #msg .card{background:var(--panel);backdrop-filter:blur(8px);border-radius:22px;padding:26px;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
   #msg h1{font-size:24px;margin-bottom:8px} #msg p{font-size:14px;line-height:1.5;opacity:.85;margin-bottom:8px}
-  .btn{pointer-events:auto;cursor:pointer;border:none;background:#e5484d;color:#fff;font-weight:800;font-size:17px;padding:14px 28px;border-radius:14px;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .08s}
+  .btn{pointer-events:auto;cursor:pointer;border:none;background:linear-gradient(180deg,#ff6a5a,#d8232c);color:#fff;font-weight:800;font-size:17px;padding:14px 28px;border-radius:14px;box-shadow:0 6px 0 rgba(120,10,15,.6),0 0 22px rgba(255,80,80,.3);transition:transform .08s}
   .btn:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.35)}
   .hidden{display:none!important}
   #touch{position:fixed;inset:0;z-index:6;pointer-events:none}
   #stick{position:absolute;left:22px;bottom:calc(24px + env(safe-area-inset-bottom,0));width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.4);pointer-events:auto}
   #knob{position:absolute;left:32px;top:32px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 3px 10px rgba(0,0,0,.3)}
-  #atk{position:absolute;right:22px;bottom:calc(36px + env(safe-area-inset-bottom,0));width:92px;height:92px;border-radius:50%;background:#e5484d;border:3px solid #fff;color:#fff;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+  #atk{position:absolute;right:22px;bottom:calc(36px + env(safe-area-inset-bottom,0));width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7a5a,#d8232c);border:3px solid rgba(255,255,255,.9);color:#fff;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 6px 18px rgba(216,35,44,.5),0 0 20px rgba(255,80,80,.35)}
   #atk:active{transform:scale(.93)}
   #skills{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0));display:flex;gap:6px;z-index:7}
-  .sk{position:relative;width:48px;height:48px;border-radius:12px;background:#2a2740;border:2px solid #4a4668;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer}
+  .sk{position:relative;width:50px;height:50px;border-radius:13px;background:linear-gradient(160deg,#343052,#201d35);border:2px solid #5a5488;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;box-shadow:0 0 12px rgba(120,150,255,.4),0 3px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);transition:transform .08s}
   .sk .ski{font-size:19px;line-height:1} .sk .skn{font-size:7.5px;opacity:.7;margin-top:1px;max-width:46px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .sk .skk{position:absolute;top:1px;left:4px;font-size:9px;opacity:.55;font-weight:800}
   .sk .cdov{position:absolute;inset:0;border-radius:10px;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900}
@@ -110,25 +113,47 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const canvas=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.06;
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x15131c);
-scene.fog=new THREE.Fog(0x15131c,22,60);
+scene.background=new THREE.Color(0x060510);
+scene.fog=new THREE.FogExp2(0x060510,0.03);
 const camera=new THREE.PerspectiveCamera(55,1,0.1,250);
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+
+// ambiente PBR + bloom cinematografico (blindado: cai pro render simples se falhar)
+let composer=null,bloom=null,usePost=false;
+try{
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+  composer=new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene,camera));
+  bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.95,0.55,0.72);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  usePost=true;
+}catch(e){ console.warn('pos-processamento desligado:',e); composer=null; usePost=false; }
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);if(bloom)bloom.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize); resize();
 
-scene.add(new THREE.HemisphereLight(0x4a4668,0x0a0910,0.75));
-const sun=new THREE.DirectionalLight(0xbfc4e0,0.75);
-sun.position.set(10,30,6); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+scene.add(new THREE.HemisphereLight(0x363b57,0x05040a,0.42));
+const sun=new THREE.DirectionalLight(0x8ea6d8,0.5);
+sun.position.set(10,30,6); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-0.0004;
 const S=60; sun.shadow.camera.left=-S;sun.shadow.camera.right=S;sun.shadow.camera.top=S;sun.shadow.camera.bottom=-S;sun.shadow.camera.far=100;
 scene.add(sun);
+const torchLights=[];
+function torchGlow(x,y,z){ const l=new THREE.PointLight(0xff8a2e,26,11,2); l.position.set(x,y+1.5,z); scene.add(l); torchLights.push({l,b:26,ph:Math.random()*9}); const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffc070,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); g.position.set(x,y+1.62,z); g.scale.set(1.15,1.15,1); scene.add(g); }
 
 // ---------- DUNGEON ----------
 const CELL=4; const walk=new Set(); const key=(cx,cz)=>cx+','+cz;
@@ -441,6 +466,7 @@ async function boot(){
   for(const r of ROOMS){ const cs=[[r.x0,r.z0],[r.x1,r.z0],[r.x0,r.z1],[r.x1,r.z1]];
     for(const [gx,gz] of cs) inst(col.scene, gx*CELL+(gx===r.x1?2:-2),0,gz*CELL+(gz===r.z1?2:-2),0);
     inst(tor.scene, r.x0*CELL-2,0.4,r.z0*CELL,0); inst(tor.scene, r.x1*CELL+2,0.4,r.z1*CELL,0);
+    torchGlow(r.x0*CELL-2,0.4,r.z0*CELL); torchGlow(r.x1*CELL+2,0.4,r.z1*CELL);
     inst(bar.scene, r.x0*CELL,0, r.z1*CELL, Math.random()*6);
   }
   const last=ROOMS[ROOMS.length-1]; inst(ch.scene, last.x1*CELL,0, Math.round((last.z0+last.z1)/2)*CELL, Math.PI);
@@ -549,6 +575,7 @@ function animate(){
     if(G.shieldT>0){ G.shieldT-=dt; if(player.shieldMesh){ player.shieldMesh.visible=true; player.shieldMesh.material.opacity=0.12+0.1*Math.abs(Math.sin(performance.now()/120)); } if(G.shieldT<=0&&player.shieldMesh)player.shieldMesh.visible=false; }
     else if(player.shieldMesh)player.shieldMesh.visible=false;
     if(torch) torch.intensity=55+Math.sin(performance.now()/90)*8;
+    { const tn=performance.now()/1000; for(const t of torchLights){ t.l.intensity=t.b*(0.82+0.18*Math.sin(tn*7+t.ph)+0.06*Math.sin(tn*17+t.ph*2)); } }
     updHUD();
   }
 
@@ -576,7 +603,7 @@ function animate(){
     if(camShake>0){ camera.position.x+=(Math.random()-.5)*camShake; camera.position.y+=(Math.random()-.5)*camShake; }
     camera.lookAt(camTarget);
   }
-  renderer.render(scene,camera);
+  if(usePost&&composer)composer.render(); else renderer.render(scene,camera);
 }
 
 function damageEnemy(e,dmg){
