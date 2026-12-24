@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>RPG 3D — Masmorra dos Esqueletos</title>
-<meta name="claude:search" content="Um action-RPG 3D jogavel no navegador feito com Three.js e modelos gratuitos KayKit. Escolha reino (azul ou vermelho, que tinge a capa) e uma de 4 classes com identidade de combate propria: Cavaleiro (escudo/investida), Mago (orbes, bola de fogo, nova de gelo, feixe, meteoro a distancia), Ladino (teleporte, leque de adagas, veneno) e Barbaro (redemoinho, salto-impacto, rugido, knockback). Cada classe tem ataque basico unico, 6 skills com efeitos e sons proprios, mana, barra de habilidades (teclas 1-6 ou botoes). Masmorra modular com salas de niveis, XP, camera em terceira pessoa que fica atras, controles WASD ou joystick. Estilo dungeon crawler tipo Diablo leve.">
+<title>RPG 3D — Mundo dos Esqueletos</title>
+<meta name="claude:search" content="Um action-RPG 3D jogavel no navegador feito com Three.js e modelos gratuitos KayKit. Escolha reino (azul ou vermelho, que tinge a capa) e uma de 4 classes com identidade de combate propria: Cavaleiro (escudo/investida), Mago (orbes, bola de fogo, nova de gelo, feixe, meteoro a distancia), Ladino (teleporte, leque de adagas, veneno) e Barbaro (redemoinho, salto-impacto, rugido, knockback). Cada classe tem ataque basico unico, 6 skills com efeitos e sons proprios, mana, barra de habilidades (teclas 1-6 ou botoes). Masmorra modular com salas de niveis, XP, camera em terceira pessoa que fica atras, controles WASD ou joystick. Estilo mundo aberto RPG.">
 <style>
   :root{ --ink:#eceef3; --panel:rgba(20,18,30,.74); --hp:#ff4d55; --xp:#ffcc33; --mp:#4aa3ff; }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -71,8 +71,8 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="rotate"><div class="ic">🔄</div>Gire o celular para a horizontal<br><span style="font-size:13px;opacity:.7;font-weight:500">a masmorra fica bem melhor na tela deitada</span></div>
-<div id="load">Entrando na masmorra… ⚔️💀<div style="font-size:12px;opacity:.6">(modelos KayKit)</div></div>
+<div id="rotate"><div class="ic">🔄</div>Gire o celular para a horizontal<br><span style="font-size:13px;opacity:.7;font-weight:500">o mundo fica bem melhor na tela deitada</span></div>
+<div id="load">Entrando no mundo… ⚔️💀<div style="font-size:12px;opacity:.6">(modelos KayKit)</div></div>
 
 <div class="top">
   <div class="pl">
@@ -82,7 +82,7 @@
     <div class="bar xp"><i id="xpbar" style="width:0"></i></div>
     <div class="row" style="font-weight:600;opacity:.7;margin:0"><span id="hptxt">100/100</span><span id="xptxt">XP 0/20</span></div>
   </div>
-  <div class="zone"><div id="zname">Salão de Entrada</div><div>Nível <b id="zlvl">1-2</b></div></div>
+  <div class="zone"><div id="zname">Floresta Sombria</div><div>Nível <b id="zlvl">1-2</b></div></div>
 </div>
 
 <div id="touch">
@@ -95,7 +95,7 @@
 
 <div id="select" class="hidden">
   <div class="selcard">
-    <h1>⚔️ Monte seu herói</h1>
+    <h1>⚔️ Monte seu herói ⚔️</h1>
     <div class="klabel">Escolha seu reino</div>
     <div class="kingdoms">
       <button class="kbtn kblue sel" data-k="blue">🔵 Reino Azul</button>
@@ -103,7 +103,7 @@
     </div>
     <div class="klabel">Escolha sua classe</div>
     <div class="classes" id="classes"></div>
-    <button class="btn" id="start2">ENTRAR NA MASMORRA</button>
+    <button class="btn" id="start2">AVENTURA!</button>
   </div>
 </div>
 
@@ -127,9 +127,9 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.06;
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x060510);
-scene.fog=new THREE.FogExp2(0x060510,0.03);
-const camera=new THREE.PerspectiveCamera(55,1,0.1,250);
+scene.background=new THREE.Color(0x1a1428);
+scene.fog=new THREE.FogExp2(0x1a1428,0.012);
+const camera=new THREE.PerspectiveCamera(55,1,0.1,500);
 
 // ambiente PBR + bloom cinematografico (blindado: cai pro render simples se falhar)
 let composer=null,bloom=null,usePost=false;
@@ -147,28 +147,49 @@ try{
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);if(bloom)bloom.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize); resize();
 
-scene.add(new THREE.HemisphereLight(0x363b57,0x05040a,0.42));
-const sun=new THREE.DirectionalLight(0x8ea6d8,0.5);
+scene.add(new THREE.HemisphereLight(0x556688,0x151020,0.55));
+const sun=new THREE.DirectionalLight(0xaabbdd,0.65);
 sun.position.set(10,30,6); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-0.0004;
-const S=60; sun.shadow.camera.left=-S;sun.shadow.camera.right=S;sun.shadow.camera.top=S;sun.shadow.camera.bottom=-S;sun.shadow.camera.far=100;
-scene.add(sun);
+const S=100; sun.shadow.camera.left=-S;sun.shadow.camera.right=S;sun.shadow.camera.top=S;sun.shadow.camera.bottom=-S;sun.shadow.camera.far=200;
+scene.add(sun); scene.add(sun.target);
 const torchLights=[];
 function torchGlow(x,y,z){ const l=new THREE.PointLight(0xff8a2e,26,11,2); l.position.set(x,y+1.5,z); scene.add(l); torchLights.push({l,b:26,ph:Math.random()*9}); const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffc070,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); g.position.set(x,y+1.62,z); g.scale.set(1.15,1.15,1); scene.add(g); }
 
-// ---------- DUNGEON ----------
-const CELL=4; const walk=new Set(); const key=(cx,cz)=>cx+','+cz;
-const ROOMS=[
-  {name:'Salão de Entrada', x0:0,x1:4, z0:0,z1:4, lvl:[1,2], count:4, type:'minion'},
-  {name:'Criptas Rasas',    x0:8,x1:12,z0:0,z1:4, lvl:[3,5], count:6, type:'minion'},
-  {name:'Covil do Terror',  x0:16,x1:21,z0:-1,z1:5, lvl:[6,9], count:7, type:'warrior'},
+// ---------- MUNDO ABERTO ----------
+const WORLD_SIZE=180; const HALF=WORLD_SIZE/2;
+// noise simples para terreno
+function hash2(x,z){let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);}
+function smoothNoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;const sx=fx*fx*(3-2*fx),sz=fz*fz*(3-2*fz);const a=hash2(ix,iz),b=hash2(ix+1,iz),c=hash2(ix,iz+1),d=hash2(ix+1,iz+1);return a+(b-a)*sx+(c-a)*sz+(d-c-(b-a))*sx*sz;}
+function fbm(x,z){return smoothNoise(x*0.04,z*0.04)*3+smoothNoise(x*0.09,z*0.09)*1.5+smoothNoise(x*0.18,z*0.18)*0.6;}
+function getHeight(x,z){const edgeDist=Math.min(x+HALF,HALF-x,z+HALF,HALF-z);const edgeFade=Math.min(1,edgeDist/15);return fbm(x,z)*edgeFade;}
+
+// BIOMAS — regiões do mundo
+const BIOMES=[
+  {name:'Floresta Sombria',   cx:0,  cz:0,  r:35, lvl:[1,3], count:12, type:'minion',  col:0x1a3a1a, ground:0x2a3a22, fog:0x0a1a0a},
+  {name:'Planícies Cinzentas', cx:50, cz:10, r:30, lvl:[3,5], count:14, type:'minion',  col:0x3a3a2a, ground:0x444438, fog:0x1a1a14},
+  {name:'Pântano Maldito',    cx:-40,cz:40, r:28, lvl:[4,6], count:12, type:'minion',  col:0x1a2a1a, ground:0x1e2e1a, fog:0x0a1a0a},
+  {name:'Deserto dos Ossos',  cx:10, cz:-50,r:30, lvl:[5,7], count:14, type:'warrior', col:0x4a3a1a, ground:0x5a4a28, fog:0x2a1a0a},
+  {name:'Vulcão do Terror',   cx:-35,cz:-40,r:25, lvl:[7,10],count:10, type:'warrior', col:0x3a1a1a, ground:0x4a2222, fog:0x2a0a0a},
 ];
-const CORRIDORS=[ {x0:5,x1:7,z0:2,z1:2}, {x0:13,x1:15,z0:2,z1:2} ];
-function fillRect(r){ for(let x=r.x0;x<=r.x1;x++) for(let z=r.z0;z<=r.z1;z++) walk.add(key(x,z)); }
-ROOMS.forEach(fillRect); CORRIDORS.forEach(fillRect);
-function roomRect(r){ return {minX:r.x0*CELL-2,maxX:r.x1*CELL+2,minZ:r.z0*CELL-2,maxZ:r.z1*CELL+2}; }
-function isWalkable(x,z){ return walk.has(key(Math.round(x/CELL),Math.round(z/CELL))); }
-function currentRoom(x,z){ for(const r of ROOMS){const q=roomRect(r); if(x>=q.minX&&x<=q.maxX&&z>=q.minZ&&z<=q.maxZ)return r;} return null; }
-const START=new THREE.Vector3(ROOMS[0].x0*CELL+CELL, 0, 2*CELL);
+function currentBiome(x,z){let best=null,bd=Infinity;for(const b of BIOMES){const d=Math.hypot(x-b.cx,z-b.cz);if(d<b.r&&d<bd){best=b;bd=d;}}return best;}
+function isWalkable(x,z){return Math.abs(x)<HALF-2&&Math.abs(z)<HALF-2;}
+const START=new THREE.Vector3(0, 0, 0);
+
+// minimap canvas
+const mmCv=document.createElement('canvas');mmCv.width=160;mmCv.height=160;
+mmCv.style.cssText='position:fixed;bottom:calc(80px + env(safe-area-inset-bottom,0));right:8px;width:120px;height:120px;border-radius:12px;border:2px solid rgba(255,255,255,.25);z-index:7;pointer-events:none;opacity:.85;';
+document.body.appendChild(mmCv);const mmCtx=mmCv.getContext('2d');
+function drawMinimap(px,pz){
+  const ctx=mmCtx,w=mmCv.width,h=mmCv.height;ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='rgba(10,8,18,.75)';ctx.fillRect(0,0,w,h);
+  const scale=w/WORLD_SIZE;
+  for(const b of BIOMES){ctx.beginPath();ctx.arc((b.cx+HALF)*scale,(b.cz+HALF)*scale,b.r*scale,0,Math.PI*2);ctx.fillStyle='#'+b.ground.toString(16).padStart(6,'0');ctx.fill();ctx.strokeStyle='rgba(255,255,255,.15)';ctx.stroke();}
+  // enemies
+  ctx.fillStyle='#ff4444';for(const e of enemies){if(e.dead)continue;ctx.fillRect((e.root.position.x+HALF)*scale-1,(e.root.position.z+HALF)*scale-1,2,2);}
+  // player
+  ctx.fillStyle='#44ff44';ctx.beginPath();ctx.arc((px+HALF)*scale,(pz+HALF)*scale,3,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();
+}
 
 // ---------- loader ----------
 const loader=new GLTFLoader();
@@ -198,7 +219,7 @@ function makeLabel(text,color){
 }
 
 const ASSET={}; const enemies=[]; let player=null, torch=null;
-const PLAYER_FWD=0; const SPEED=7; let atkRange=3, camYaw=0, camYawTarget=0;
+const PLAYER_FWD=0; const SPEED=9; let atkRange=3, camYaw=0, camYawTarget=0;
 const camTarget=new THREE.Vector3(), tmpV=new THREE.Vector3();
 const G={ hp:100,maxHp:100, mana:100,maxMana:100,manaRegen:7, lvl:1, xp:0, xpNext:20, dmg:18, playing:false, dead:false, attackT:0, facing:0, killed:0, totalMobs:0, shieldT:0 };
 
@@ -213,19 +234,20 @@ function updHUD(){
 }
 function gainXP(n){G.xp+=n; while(G.xp>=G.xpNext){G.xp-=G.xpNext;G.lvl++;G.xpNext=Math.round(G.xpNext*1.4);G.maxHp+=25;G.hp=G.maxHp;G.mana=G.maxMana;G.dmg+=5;toast('⬆️ Subiu para Nv '+G.lvl+'!');} updHUD();}
 
-function spawnEnemy(room){
-  const src=ASSET[room.type]; const model=skClone(src.scene);
-  const lvl=room.lvl[0]+Math.floor(Math.random()*(room.lvl[1]-room.lvl[0]+1));
+function spawnEnemy(biome){
+  const src=ASSET[biome.type]; const model=skClone(src.scene);
+  const lvl=biome.lvl[0]+Math.floor(Math.random()*(biome.lvl[1]-biome.lvl[0]+1));
   const sizeMul=0.9+lvl*0.05; model.scale.setScalar(src.fit*sizeMul);
   const b=new THREE.Box3().setFromObject(model); model.position.y=-b.min.y;
   const tier=lvl<=2?0xbfe6ff:lvl<=5?0xffffff:lvl<=7?0xffc9a0:0xff8a8a;
   model.traverse(o=>{if(o.isMesh){o.castShadow=true; if(o.material){o.material=o.material.clone(); o.material.emissive=new THREE.Color(tier).multiplyScalar(0.14);}}});
   const root=new THREE.Group(); root.add(model); scene.add(root);
-  let cx,cz,tries=0; do{ cx=room.x0+Math.floor(Math.random()*(room.x1-room.x0+1)); cz=room.z0+Math.floor(Math.random()*(room.z1-room.z0+1)); }while(!walk.has(key(cx,cz))&&tries++<30);
-  root.position.set(cx*CELL+(Math.random()-.5)*2,0,cz*CELL+(Math.random()-.5)*2);
+  const ang=Math.random()*Math.PI*2, rad=Math.random()*biome.r*0.85;
+  const wx=biome.cx+Math.cos(ang)*rad, wz=biome.cz+Math.sin(ang)*rad;
+  root.position.set(wx, getHeight(wx,wz), wz);
   const ent=makeMixer(model,src.anims); const hp=28+lvl*16;
   const e={root,ent,lvl,hp,maxHp:hp,dmg:5+lvl*2,atkCd:0,hitT:0,wander:new THREE.Vector3(),wanderT:0,dead:false,
-    bar:makeBar(),label:makeLabel('Lv '+lvl,lvl<=2?'#bfe6ff':lvl<=5?'#ffffff':'#ffb0b0'),headY:1.9*sizeMul+0.5,room};
+    bar:makeBar(),label:makeLabel('Lv '+lvl,lvl<=2?'#bfe6ff':lvl<=5?'#ffffff':'#ffb0b0'),headY:1.9*sizeMul+0.5,biome};
   play(ent,'Idle',0); enemies.push(e); G.totalMobs++;
 }
 
@@ -450,27 +472,60 @@ function useSkill(i){ if(!G.playing||G.dead||!player||!player.skills[i])return; 
 
 // ================= BOOT / SELECT / START =================
 async function boot(){
-  const [m,w,fl,wl,col,tor,ch,bar]=await Promise.all([
-    load('Skeleton_Minion.glb'),load('Skeleton_Warrior.glb'),
-    load('d_floor.glb'),load('d_wall.glb'),load('d_column.glb'),load('d_torch.glb'),load('d_chest.glb'),load('d_barrel.glb')]);
+  const [m,w]=await Promise.all([load('Skeleton_Minion.glb'),load('Skeleton_Warrior.glb')]);
   ASSET.minion={scene:m.scene,anims:m.animations,fit:fit(m.scene)};
   ASSET.warrior={scene:w.scene,anims:w.animations,fit:fit(w.scene)};
-  prep(fl.scene);prep(wl.scene);prep(col.scene);prep(tor.scene);prep(ch.scene);prep(bar.scene);
-  for(const c of walk){ const [cx,cz]=c.split(',').map(Number);
-    inst(fl.scene, cx*CELL,0,cz*CELL,0);
-    if(!walk.has(key(cx,cz-1))) inst(wl.scene, cx*CELL,0,cz*CELL-2,0);
-    if(!walk.has(key(cx,cz+1))) inst(wl.scene, cx*CELL,0,cz*CELL+2,0);
-    if(!walk.has(key(cx+1,cz))) inst(wl.scene, cx*CELL+2,0,cz*CELL,Math.PI/2);
-    if(!walk.has(key(cx-1,cz))) inst(wl.scene, cx*CELL-2,0,cz*CELL,Math.PI/2);
+
+  // ─── TERRENO ───
+  const tSeg=120; const tGeo=new THREE.PlaneGeometry(WORLD_SIZE,WORLD_SIZE,tSeg,tSeg);
+  tGeo.rotateX(-Math.PI/2);
+  const pos=tGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i);
+    pos.setY(i,getHeight(x,z));
   }
-  for(const r of ROOMS){ const cs=[[r.x0,r.z0],[r.x1,r.z0],[r.x0,r.z1],[r.x1,r.z1]];
-    for(const [gx,gz] of cs) inst(col.scene, gx*CELL+(gx===r.x1?2:-2),0,gz*CELL+(gz===r.z1?2:-2),0);
-    inst(tor.scene, r.x0*CELL-2,0.4,r.z0*CELL,0); inst(tor.scene, r.x1*CELL+2,0.4,r.z1*CELL,0);
-    torchGlow(r.x0*CELL-2,0.4,r.z0*CELL); torchGlow(r.x1*CELL+2,0.4,r.z1*CELL);
-    inst(bar.scene, r.x0*CELL,0, r.z1*CELL, Math.random()*6);
+  tGeo.computeVertexNormals();
+  // pintar biomas por vértice
+  const colors=new Float32Array(pos.count*3);
+  const baseCol=new THREE.Color(0x222228);
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i);
+    let col=baseCol;
+    for(const b of BIOMES){const d=Math.hypot(x-b.cx,z-b.cz);if(d<b.r){const t=Math.min(1,(b.r-d)/8);const bc=new THREE.Color(b.ground);col=baseCol.clone().lerp(bc,t);break;}}
+    colors[i*3]=col.r;colors[i*3+1]=col.g;colors[i*3+2]=col.b;
   }
-  const last=ROOMS[ROOMS.length-1]; inst(ch.scene, last.x1*CELL,0, Math.round((last.z0+last.z1)/2)*CELL, Math.PI);
-  for(const r of ROOMS) for(let i=0;i<r.count;i++) spawnEnemy(r);
+  tGeo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  const tMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,metalness:0.05});
+  const terrain=new THREE.Mesh(tGeo,tMat);terrain.receiveShadow=true;scene.add(terrain);
+
+  // ─── PROPS PROCEDURAIS ───
+  const treeGeo=new THREE.ConeGeometry(1.2,3.5,6);const trunkGeo=new THREE.CylinderGeometry(0.2,0.3,1.5,6);
+  const rockGeo=new THREE.DodecahedronGeometry(0.8,0);const bigRockGeo=new THREE.DodecahedronGeometry(1.6,1);
+  const pillarGeo=new THREE.CylinderGeometry(0.5,0.6,4,8);
+  // floresta: árvores
+  for(let i=0;i<80;i++){const a=Math.random()*Math.PI*2,r=Math.random()*32;const x=Math.cos(a)*r,z=Math.sin(a)*r;const y=getHeight(x,z);
+    const trunk=new THREE.Mesh(trunkGeo,new THREE.MeshStandardMaterial({color:0x4a3520,roughness:0.9}));trunk.position.set(x,y+0.75,z);trunk.castShadow=true;scene.add(trunk);
+    const leaves=new THREE.Mesh(treeGeo,new THREE.MeshStandardMaterial({color:0x1a4a1a+Math.floor(Math.random()*0x0a0a0a),roughness:0.8}));leaves.position.set(x,y+3,z);leaves.castShadow=true;scene.add(leaves);}
+  // planícies: rochas
+  for(let i=0;i<40;i++){const a=Math.random()*Math.PI*2,r=Math.random()*28;const x=50+Math.cos(a)*r,z=10+Math.sin(a)*r;const y=getHeight(x,z);
+    const rock=new THREE.Mesh(rockGeo,new THREE.MeshStandardMaterial({color:0x555555+Math.floor(Math.random()*0x222222),roughness:0.9}));rock.position.set(x,y+0.3,z);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;scene.add(rock);}
+  // pântano: troncos mortos
+  for(let i=0;i<35;i++){const a=Math.random()*Math.PI*2,r=Math.random()*25;const x=-40+Math.cos(a)*r,z=40+Math.sin(a)*r;const y=getHeight(x,z);
+    const dead=new THREE.Mesh(pillarGeo,new THREE.MeshStandardMaterial({color:0x2a2018,roughness:0.95}));dead.position.set(x,y+1.5,z);dead.rotation.z=0.15+Math.random()*0.3;dead.castShadow=true;scene.add(dead);
+    const glow=new THREE.PointLight(0x33aa44,3,6,2);glow.position.set(x,y+0.5,z);scene.add(glow);}
+  // deserto: pilares e crânios
+  for(let i=0;i<30;i++){const a=Math.random()*Math.PI*2,r=Math.random()*28;const x=10+Math.cos(a)*r,z=-50+Math.sin(a)*r;const y=getHeight(x,z);
+    const pil=new THREE.Mesh(bigRockGeo,new THREE.MeshStandardMaterial({color:0x8a7a5a,roughness:0.8}));pil.position.set(x,y+0.6,z);pil.castShadow=true;scene.add(pil);}
+  // vulcão: lava glow + rochas escuras
+  for(let i=0;i<25;i++){const a=Math.random()*Math.PI*2,r=Math.random()*22;const x=-35+Math.cos(a)*r,z=-40+Math.sin(a)*r;const y=getHeight(x,z);
+    const lava=new THREE.Mesh(rockGeo,new THREE.MeshStandardMaterial({color:0x2a1010,roughness:0.7,emissive:new THREE.Color(0xff3300).multiplyScalar(0.15)}));lava.position.set(x,y+0.3,z);lava.castShadow=true;scene.add(lava);
+    if(Math.random()<0.3){const gl=new THREE.PointLight(0xff4400,8,8,2);gl.position.set(x,y+1,z);scene.add(gl);}}
+  // tochas espalhadas (pontos de referência)
+  const torchSpots=[[0,0],[25,5],[-20,20],[10,-25],[-15,-20],[40,15],[-30,35],[15,-45],[-30,-35],[50,0]];
+  for(const [tx,tz] of torchSpots){const ty=getHeight(tx,tz);torchGlow(tx,ty,tz);}
+
+  // ─── SPAWN INIMIGOS POR BIOMA ───
+  for(const b of BIOMES) for(let i=0;i<b.count;i++) spawnEnemy(b);
   updHUD();
   document.getElementById('load').classList.add('hidden');
   buildSelect(); animate();
@@ -488,14 +543,14 @@ function buildSelect(){
 
 async function startGame(){
   document.getElementById('select').classList.add('hidden');
-  const ld=document.getElementById('load'); ld.textContent='Preparando herói… ⚔️'; ld.classList.remove('hidden');
+  const ld=document.getElementById('load'); ld.textContent='Preparando herói… 🌍'; ld.classList.remove('hidden');
   const C=CLASSES[chosenClass], kit=KITS[chosenClass];
   const g=await load(C.file);
   const pm=prep(g.scene); pm.scale.setScalar(fit(g.scene));
   const pb=new THREE.Box3().setFromObject(pm); pm.position.y=-pb.min.y;
   const kcol=chosenKingdom==='red'?0xdd3322:0x2f66ff;
   pm.traverse(o=>{ if(o.isMesh && o.parent && /_Cape$/i.test(o.parent.name||'')) o.material=new THREE.MeshStandardMaterial({color:kcol,roughness:.7,side:THREE.DoubleSide}); });
-  const proot=new THREE.Group(); proot.add(pm); proot.position.copy(START); scene.add(proot);
+  const proot=new THREE.Group(); proot.add(pm); proot.position.copy(START); proot.position.y=getHeight(START.x,START.z); scene.add(proot);
   atkRange=C.autoRange;
   const rg=new THREE.Mesh(new THREE.RingGeometry(atkRange-0.14,atkRange,56),new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:0.45,side:THREE.DoubleSide,depthWrite:false}));
   rg.rotation.x=-Math.PI/2; rg.position.y=0.08; proot.add(rg);
@@ -532,6 +587,7 @@ function animate(){
       if(wm>0.001){ moving=true; wx/=wm; wz/=wm; const p=player.root.position; const sp=G.attackT>0?SPEED*0.3:SPEED;
         const stepX=p.x+wx*sp*dt, stepZ=p.z+wz*sp*dt;
         if(isWalkable(stepX,p.z)) p.x=stepX; if(isWalkable(p.x,stepZ)) p.z=stepZ;
+        p.y+=(getHeight(p.x,p.z)-p.y)*Math.min(1,dt*12);
         G.facing=Math.atan2(wx,wz)+PLAYER_FWD; camYawTarget=Math.atan2(wx,wz)+Math.PI;
       }
     }
@@ -540,30 +596,33 @@ function animate(){
     player.root.rotation.y+=df*Math.min(1,dt*14);
     if(G.attackT>0){ G.attackT-=dt; } else if(moving) play(player.ent,'Running_A'); else play(player.ent,'Idle');
 
-    const room=currentRoom(player.root.position.x,player.root.position.z);
-    document.getElementById('zname').textContent=room?room.name:'Corredor';
-    document.getElementById('zlvl').textContent=room?room.lvl.join('-'):'—';
+    const biome=currentBiome(player.root.position.x,player.root.position.z);
+    document.getElementById('zname').textContent=biome?biome.name:'Terras Selvagens';
+    document.getElementById('zlvl').textContent=biome?biome.lvl.join('-'):'—';
+    drawMinimap(player.root.position.x,player.root.position.z);
 
     for(const e of enemies){
       if(e.dead){ e.bar.visible=false; e.label.visible=false; continue; }
       const dx=player.root.position.x-e.root.position.x, dz=player.root.position.z-e.root.position.z, dist=Math.hypot(dx,dz);
       e.atkCd-=dt; if(e.hitT>0)e.hitT-=dt; const flinch=e.hitT>0;
-      if(dist<12){
+      if(dist<16){
         e.root.rotation.y=Math.atan2(dx,dz)+PLAYER_FWD;
         if(dist>1.7){ const sp=2.4+e.lvl*0.22, ex=e.root.position.x+dx/dist*sp*dt, ez=e.root.position.z+dz/dist*sp*dt;
-          if(!flinch){ if(isWalkable(ex,e.root.position.z))e.root.position.x=ex; if(isWalkable(e.root.position.x,ez))e.root.position.z=ez; play(e.ent,'Running_A'); } }
+          if(!flinch){ if(isWalkable(ex,e.root.position.z))e.root.position.x=ex; if(isWalkable(e.root.position.x,ez))e.root.position.z=ez; e.root.position.y+=(getHeight(e.root.position.x,e.root.position.z)-e.root.position.y)*Math.min(1,dt*10); play(e.ent,'Running_A'); } }
         else { if(!flinch)play(e.ent, e.atkCd<0.25?'1H_Melee_Attack_Chop':'Idle');
           if(e.atkCd<=0){ e.atkCd=1.4; setTimeout(()=>{ if(!e.dead&&!G.dead){ const d2=Math.hypot(player.root.position.x-e.root.position.x,player.root.position.z-e.root.position.z); if(d2<2.1) hurtPlayer(e.dmg);} },350); }
         }
       } else {
-        e.wanderT-=dt; if(e.wanderT<=0){ e.wanderT=2+Math.random()*2; const a=Math.random()*Math.PI*2; e.wander.set(Math.cos(a),0,Math.sin(a)); }
-        const q=roomRect(e.room); const wx=Math.max(q.minX+0.6,Math.min(q.maxX-0.6,e.root.position.x+e.wander.x*1.1*dt)), wz=Math.max(q.minZ+0.6,Math.min(q.maxZ-0.6,e.root.position.z+e.wander.z*1.1*dt));
-        if(isWalkable(wx,e.root.position.z))e.root.position.x=wx; else e.wander.x*=-1;
-        if(isWalkable(e.root.position.x,wz))e.root.position.z=wz; else e.wander.z*=-1;
+        e.wanderT-=dt; if(e.wanderT<=0){ e.wanderT=2+Math.random()*3; const a=Math.random()*Math.PI*2; e.wander.set(Math.cos(a),0,Math.sin(a)); }
+        const bm=e.biome; const wx=e.root.position.x+e.wander.x*1.5*dt, wz=e.root.position.z+e.wander.z*1.5*dt;
+        const bd=Math.hypot(wx-bm.cx,wz-bm.cz);
+        if(bd<bm.r*0.9&&isWalkable(wx,e.root.position.z)){e.root.position.x=wx;}else{e.wander.x*=-1;}
+        if(bd<bm.r*0.9&&isWalkable(e.root.position.x,wz)){e.root.position.z=wz;}else{e.wander.z*=-1;}
+        e.root.position.y+=(getHeight(e.root.position.x,e.root.position.z)-e.root.position.y)*Math.min(1,dt*10);
         e.root.rotation.y=Math.atan2(e.wander.x,e.wander.z)+PLAYER_FWD; if(!flinch)play(e.ent,'Walking_A');
       }
       for(const o of enemies){ if(o===e||o.dead)continue; const sx=e.root.position.x-o.root.position.x, sz=e.root.position.z-o.root.position.z, sd=sx*sx+sz*sz; if(sd<1.44&&sd>0.0004){ const pf=0.5*dt/Math.sqrt(sd); e.root.position.x+=sx*pf; e.root.position.z+=sz*pf; } }
-      const show=dist<18; e.bar.visible=show; e.label.visible=show;
+      const show=dist<22; e.bar.visible=show; e.label.visible=show;
       e.bar.position.set(e.root.position.x,e.headY,e.root.position.z); e.bar.quaternion.copy(camera.quaternion);
       const f=e.hp/e.maxHp; e.bar.userData.fg.scale.x=Math.max(0.001,f); e.bar.userData.fg.position.x=-(1-f)*0.55;
       e.bar.userData.fg.material.color.setHex(f>0.5?0x33dd44:f>0.25?0xffcc33:0xe5484d);
@@ -598,11 +657,13 @@ function animate(){
   if(player){
     let dcy=camYawTarget-camYaw; while(dcy>Math.PI)dcy-=6.283;while(dcy<-Math.PI)dcy+=6.283; camYaw+=dcy*Math.min(1,dt*3);
     const p=player.root.position; camTarget.set(p.x,p.y+1.4,p.z);
-    tmpV.set(p.x+Math.sin(camYaw)*13.5, p.y+10, p.z+Math.cos(camYaw)*13.5);
+    tmpV.set(p.x+Math.sin(camYaw)*16, p.y+13, p.z+Math.cos(camYaw)*16);
     camera.position.lerp(tmpV,Math.min(1,dt*5));
     if(camShake>0){ camera.position.x+=(Math.random()-.5)*camShake; camera.position.y+=(Math.random()-.5)*camShake; }
     camera.lookAt(camTarget);
   }
+  // sol segue jogador para sombras
+  if(player){sun.position.set(player.root.position.x+10,30,player.root.position.z+6);sun.target.position.copy(player.root.position);sun.target.updateMatrixWorld();}
   if(usePost&&composer)composer.render(); else renderer.render(scene,camera);
 }
 
@@ -612,16 +673,16 @@ function damageEnemy(e,dmg){
   else { e.hitT=0.35; play(e.ent,'Hit_A',0.05,true); }
 }
 function winGame(){ G.playing=false; const msg=document.getElementById('msg');
-  msg.innerHTML=`<div class="card"><h1>🏆 Masmorra limpa!</h1><p>Você derrotou todos os ${G.totalMobs} esqueletos e chegou ao <b>Nível ${G.lvl}</b>!</p><button class="btn" id="again">JOGAR DE NOVO</button></div>`;
+  msg.innerHTML=`<div class="card"><h1>🏆 Mundo limpo!</h1><p>Você derrotou todos os ${G.totalMobs} esqueletos e chegou ao <b>Nível ${G.lvl}</b>!</p><button class="btn" id="again">JOGAR DE NOVO</button></div>`;
   msg.classList.remove('hidden'); document.getElementById('again').onclick=()=>location.reload(); }
 function hurtPlayer(dmg){
   if(G.shieldT>0) dmg=Math.round(dmg*0.15);
   G.hp-=dmg; toast('🩸 -'+dmg+' HP'); updHUD(); play(player.ent,'Hit_A',0.05,true); G.attackT=Math.max(G.attackT,0.25);
   if(G.hp<=0){ G.hp=0; G.dead=true; play(player.ent,'Death_A',0.1,true);
     const msg=document.getElementById('msg');
-    msg.innerHTML=`<div class="card"><h1>☠️ Você caiu!</h1><p>Chegou ao Nível ${G.lvl} na masmorra. Tente de novo!</p><button class="btn" id="rev">RENASCER NA ENTRADA</button></div>`;
+    msg.innerHTML=`<div class="card"><h1>☠️ Você caiu!</h1><p>Chegou ao Nível ${G.lvl} no mundo. Tente de novo!</p><button class="btn" id="rev">RENASCER NA ENTRADA</button></div>`;
     msg.classList.remove('hidden');
-    document.getElementById('rev').onclick=()=>{ msg.classList.add('hidden'); G.hp=G.maxHp; G.mana=G.maxMana; G.dead=false; G.attackT=0; G.shieldT=0; if(player.cds)player.cds=player.cds.map(()=>0); player.root.position.copy(START); player.ent.current=null; play(player.ent,'Idle',0); updHUD(); };
+    document.getElementById('rev').onclick=()=>{ msg.classList.add('hidden'); G.hp=G.maxHp; G.mana=G.maxMana; G.dead=false; G.attackT=0; G.shieldT=0; if(player.cds)player.cds=player.cds.map(()=>0); player.root.position.copy(START); player.root.position.y=getHeight(START.x,START.z); player.ent.current=null; play(player.ent,'Idle',0); updHUD(); };
   }
 }
 </script>

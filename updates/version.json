@@ -1,1 +1,5 @@
-{ "version": "1.0.4", "url": "https://raw.githubusercontent.com/Away503/masmorra/main/updates/bundle-1.0.4.zip" }
+{
+  "version": "1.1.0",
+  "url": "https://raw.githubusercontent.com/Away503/masmorra/main/updates/bundle-1.1.0.zip",
+  "notes": "Mundo aberto com 5 biomas, terreno procedural, minimap"
+}
